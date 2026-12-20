@@ -136,6 +136,8 @@ def cf_text(prompt, json_mode=True, temperature=0.7):
     body = {"messages": [{"role": "system", "content": sys_msg},
                          {"role": "user", "content": prompt}],
             "max_tokens": 3000, "temperature": temperature}
+    if json_mode:
+        body["response_format"] = {"type": "json_object"}
     for model in CF_TEXT_MODELS:
         if model in _cf_bad:
             continue
@@ -161,6 +163,9 @@ def cf_text(prompt, json_mode=True, temperature=0.7):
                     continue
             print(f"  {r.text[:300]!r}", flush=True)
             if 400 <= r.status_code < 500 and r.status_code != 429:
+                if "response_format" in body and "response_format" in r.text:
+                    body.pop("response_format")  # model doesn't support JSON mode: retry without
+                    continue
                 _cf_bad.add(model)
                 break
             time.sleep(10)
@@ -189,9 +194,18 @@ def write(prompt, json_mode=True, search=False, temperature=0.9):
 
 
 def extract_json(text):
-    """Pull the first JSON object out of free text (used after search-grounded calls)."""
+    """Pull the first JSON object out of model text, repairing small syntax slips."""
+    text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M)
     start, end = text.find("{"), text.rfind("}")
-    return json.loads(text[start:end + 1])
+    chunk = text[start:end + 1] if start >= 0 else text
+    try:
+        return json.loads(chunk)
+    except ValueError:
+        from json_repair import repair_json
+        fixed = repair_json(chunk or text, return_objects=True)
+        if not isinstance(fixed, dict) or not fixed:
+            raise ValueError("no JSON object found")
+        return fixed
 
 
 def image(prompt, seed=None, retries=3):

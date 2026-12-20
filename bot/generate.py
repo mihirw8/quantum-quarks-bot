@@ -36,8 +36,9 @@ Today's category: {category}
 Never repeat any of these past topics: {past}
 
 First brainstorm 6 candidate topics in this category: familiar things people use or see daily whose real
-explanation is surprising. Pick the single one with the strongest "wait, WHAT?" hook that is still
-100% scientifically accurate and explainable in 3 short slides.
+explanation is surprising. Pick the single one with the strongest "wait, WHAT?" hook whose explanation is WELL ESTABLISHED
+science (textbook-level, not debated). Skip anything scientists still argue about (e.g. why we yawn,
+why we dream, why cats purr). It must be explainable accurately in 3 short slides.
 
 Then write the post. Rules:
 - Hook: two short ALL CAPS lines, playful, curiosity-driven (example: "YOUR PHONE USES" / "GHOST POWERS?! 👻📱").
@@ -144,10 +145,11 @@ def write_post(category, history):
                                                   post=json.dumps(post, ensure_ascii=False)),
                              temperature=0.3)
             validate(post)
+            print(f"[attempt {attempt}] re-checking the fixed version", flush=True)
+            fact_prompt = FACT_PROMPT.format(post=json.dumps(post, ensure_ascii=False))
+            check = ai.write(fact_prompt, temperature=0.2)
 
         score = dict(check.get("scores") or {}, fix_notes=check.get("fix_notes", ""))
-        if not check.get("accurate", False):
-            score["accuracy"] = max(float(score.get("accuracy", 0)), 8)  # issues were just fixed
         overall = min(float(score.get("overall", 0)), float(score.get("accuracy", 0)))
         print(f"[attempt {attempt}] topic={post['topic']!r} score={score}")
         post["scores"] = score

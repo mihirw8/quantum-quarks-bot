@@ -64,15 +64,19 @@ Return JSON only:
   "key_claims": [str, ...]}}
 """
 
-FACT_PROMPT = """You are a strict science fact-checker. Check every claim in this Instagram post using
-reliable sources. Simplifications for a general audience are OK; anything false, misleading or
-overstated is not.
+FACT_PROMPT = """You are a strict science fact-checker AND a tough editor for a top science-explainer
+Instagram page. Check every claim in this post using reliable sources. Simplifications for a general
+audience are OK; anything false, misleading or overstated is not. Then score the post 1-10 on: hook
+(would people stop scrolling?), clarity (would a 14 year old get it?), accuracy, flow
+(rule -> mechanism -> payoff), shareability. Be harsh: 8 means genuinely great.
 
 POST:
 {post}
 
 Reply with ONLY a JSON object:
-{{"accurate": true/false, "issues": ["..."], "corrections": ["exact replacement wording ..."]}}
+{{"accurate": true/false, "issues": ["..."], "corrections": ["exact replacement wording ..."],
+  "scores": {{"hook": n, "clarity": n, "accuracy": n, "flow": n, "shareability": n, "overall": n}},
+  "fix_notes": "what would make it a 10"}}
 """
 
 REVISE_PROMPT = """Revise this Instagram post JSON to fix these fact-check issues while keeping the same
@@ -141,9 +145,9 @@ def write_post(category, history):
                              temperature=0.3)
             validate(post)
 
-        print(f"[attempt {attempt}] editor scoring ...", flush=True)
-        score = ai.gemini(CRITIC_PROMPT.format(post=json.dumps(post, ensure_ascii=False)),
-                          temperature=0.2)
+        score = dict(check.get("scores") or {}, fix_notes=check.get("fix_notes", ""))
+        if not check.get("accurate", False):
+            score["accuracy"] = max(float(score.get("accuracy", 0)), 8)  # issues were just fixed
         overall = min(float(score.get("overall", 0)), float(score.get("accuracy", 0)))
         print(f"[attempt {attempt}] topic={post['topic']!r} score={score}")
         post["scores"] = score

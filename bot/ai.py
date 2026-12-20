@@ -59,28 +59,25 @@ def _post(model, body, key):
     return r
 
 
-def _resolve_model(body, key):
-    """Find the first model that answers (skips retired models and ones with no free quota)."""
+_models = None
+_bad = set()
+
+
+def _model_list(key):
+    global _models
+    if _models is None:
+        _models = candidate_models(key)
+        print(f"Gemini candidates: {_models}", flush=True)
+    return _models
+
+
+def gemini(prompt, json_mode=True, search=False, temperature=0.9):
+    """Call Gemini; returns parsed JSON (json_mode) or text.
+
+    If a model is retired or out of free quota, fail over to the next candidate model
+    instead of waiting. If every model is out, wait a minute once (per-minute limits) and retry.
+    """
     global _model_cache
-    if _model_cache:
-        return _model_cache
-    for m in candidate_models(key):
-        r = _post(m, body, key)
-        if r.ok:
-            print(f"Using Gemini model: {m}")
-            _model_cache = m
-            return m
-        if r.status_code in (400, 403, 404, 429):
-            # retired, not allowed, or no free quota left on this model: try the next one
-            print(f"skip {m}: {r.status_code} {r.text[:160]!r}", flush=True)
-            continue
-        _model_cache = m  # transient error: use it, retries handle the rest
-        return m
-    raise RuntimeError("No Gemini model available for this API key")
-
-
-def gemini(prompt, json_mode=True, search=False, temperature=0.9, retries=3):
-    """Call Gemini; returns parsed JSON (json_mode) or text."""
     key = os.environ["GEMINI_API_KEY"]
     body = {
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
@@ -91,25 +88,37 @@ def gemini(prompt, json_mode=True, search=False, temperature=0.9, retries=3):
         body["tools"] = [{"google_search": {}}]
     elif json_mode:
         body["generationConfig"]["responseMimeType"] = "application/json"
-    model = _resolve_model({"contents": [{"parts": [{"text": "Say OK"}]}]}, key)
-    for attempt in range(retries):
-        try:
-            r = _post(model, body, key)
-        except requests.Timeout:
-            continue
-        if r.status_code in (429, 500, 502, 503, 504):
-            print(f"  waiting before retry: {r.text[:200]}", flush=True)
-            time.sleep(15 * (attempt + 1))
-            continue
-        if not r.ok:
-            print(f"Gemini error {r.status_code}: {r.text[:500]}")
-        r.raise_for_status()
-        parts = r.json()["candidates"][0]["content"]["parts"]
-        text = "".join(p.get("text", "") for p in parts).strip()
-        if json_mode and not search:
-            return json.loads(text)
-        return text
-    raise RuntimeError("Gemini kept failing (rate limit or timeouts)")
+    for round_ in range(2):
+        for m in _model_list(key):
+            if (m, search) in _bad:
+                continue
+            try:
+                r = _post(m, body, key)
+            except requests.Timeout:
+                continue
+            if r.status_code >= 500:
+                time.sleep(10)
+                try:
+                    r = _post(m, body, key)
+                except requests.Timeout:
+                    continue
+            if not r.ok:
+                print(f"  {m} unavailable: {r.text[:300]!r}", flush=True)
+                _bad.add((m, search))
+                continue
+            if _model_cache != m:
+                print(f"Using Gemini model: {m}", flush=True)
+                _model_cache = m
+            parts = r.json()["candidates"][0]["content"]["parts"]
+            text = "".join(p.get("text", "") for p in parts).strip()
+            if json_mode and not search:
+                return json.loads(text)
+            return text
+        if round_ == 0:
+            print("All Gemini models limited; waiting 65s for per-minute limits to reset", flush=True)
+            time.sleep(65)
+            _bad.clear()
+    raise RuntimeError("No Gemini model has free quota left right now")
 
 
 def extract_json(text):

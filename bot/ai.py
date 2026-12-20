@@ -186,3 +186,33 @@ def write(prompt, json_mode=True, search=False, temperature=0.9):
             print(f"{prov} failed: {e}", flush=True)
             last = e
     raise RuntimeError(f"All text providers failed: {last}")
+
+
+def extract_json(text):
+    """Pull the first JSON object out of free text (used after search-grounded calls)."""
+    start, end = text.find("{"), text.rfind("}")
+    return json.loads(text[start:end + 1])
+
+
+def image(prompt, seed=None, retries=3):
+    """Generate one image with Cloudflare Workers AI. Returns a PIL image."""
+    acct = os.environ["CLOUDFLARE_ACCOUNT_ID"]
+    token = os.environ["CLOUDFLARE_API_TOKEN"]
+    url = f"https://api.cloudflare.com/client/v4/accounts/{acct}/ai/run/{CF_IMAGE_MODEL}"
+    body = {"prompt": prompt, "steps": 8}
+    if seed is not None:
+        body["seed"] = seed
+    for attempt in range(retries):
+        r = requests.post(url, json=body, headers={"Authorization": f"Bearer {token}"}, timeout=180)
+        if r.status_code >= 500 or r.status_code == 429:
+            time.sleep(15 * (attempt + 1))
+            continue
+        r.raise_for_status()
+        if r.headers.get("content-type", "").startswith("image/"):
+            data = r.content
+        else:
+            data = base64.b64decode(r.json()["result"]["image"])
+        return Image.open(io.BytesIO(data)).convert("RGB")
+    r.raise_for_status()
+    raise RuntimeError("Cloudflare image generation kept failing")
+

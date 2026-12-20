@@ -37,6 +37,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           FORCE: ${{ inputs.force && '1' || '' }}
+          PYTHONUNBUFFERED: "1"
+        timeout-minutes: 15
         run: python bot/generate.py
       - name: Save post to repo
         run: |

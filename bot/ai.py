@@ -47,8 +47,15 @@ def candidate_models(key):
 
 
 def _post(model, body, key):
-    return requests.post(f"{_BASE}/models/{model}:generateContent", json=body,
-                         headers={"x-goog-api-key": key}, timeout=180)
+    t = time.time()
+    try:
+        r = requests.post(f"{_BASE}/models/{model}:generateContent", json=body,
+                          headers={"x-goog-api-key": key}, timeout=90)
+    except requests.Timeout:
+        print(f"  {model}: timed out after 90s", flush=True)
+        raise
+    print(f"  {model}: HTTP {r.status_code} in {time.time() - t:.0f}s", flush=True)
+    return r
 
 
 def _resolve_model(body, key):
@@ -71,7 +78,7 @@ def _resolve_model(body, key):
     raise RuntimeError("No Gemini model available for this API key")
 
 
-def gemini(prompt, json_mode=True, search=False, temperature=0.9, retries=4):
+def gemini(prompt, json_mode=True, search=False, temperature=0.9, retries=3):
     """Call Gemini; returns parsed JSON (json_mode) or text."""
     key = os.environ["GEMINI_API_KEY"]
     body = {
@@ -85,9 +92,13 @@ def gemini(prompt, json_mode=True, search=False, temperature=0.9, retries=4):
         body["generationConfig"]["responseMimeType"] = "application/json"
     model = _resolve_model({"contents": [{"parts": [{"text": "Say OK"}]}]}, key)
     for attempt in range(retries):
-        r = _post(model, body, key)
+        try:
+            r = _post(model, body, key)
+        except requests.Timeout:
+            continue
         if r.status_code in (429, 500, 502, 503, 504):
-            time.sleep(20 * (attempt + 1))
+            print(f"  waiting before retry: {r.text[:200]}", flush=True)
+            time.sleep(15 * (attempt + 1))
             continue
         if not r.ok:
             print(f"Gemini error {r.status_code}: {r.text[:500]}")
@@ -97,8 +108,7 @@ def gemini(prompt, json_mode=True, search=False, temperature=0.9, retries=4):
         if json_mode and not search:
             return json.loads(text)
         return text
-    r.raise_for_status()
-    raise RuntimeError("Gemini kept failing")
+    raise RuntimeError("Gemini kept failing (rate limit or timeouts)")
 
 
 def extract_json(text):

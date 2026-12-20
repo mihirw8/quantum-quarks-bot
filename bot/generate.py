@@ -13,7 +13,7 @@ import render as R
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HISTORY = os.path.join(ROOT, "history.json")
 MIN_SCORE = float(os.environ.get("MIN_SCORE", "8"))
-MAX_ATTEMPTS = int(os.environ.get("MAX_ATTEMPTS", "3"))
+MAX_ATTEMPTS = int(os.environ.get("MAX_ATTEMPTS", "2"))
 
 CATEGORIES = [
     "everyday technology (phones, Wi-Fi, GPS, microwaves, screens)",
@@ -121,8 +121,10 @@ def write_post(category, history):
         prompt = WRITE_PROMPT.format(category=category, past=past)
         if notes:
             prompt += f"\n\nA previous draft scored too low. Editor notes to apply: {notes}"
+        print(f"[attempt {attempt}] writing post ...", flush=True)
         post = ai.gemini(prompt)
         validate(post)
+        print(f"[attempt {attempt}] fact-checking: {post['topic']}", flush=True)
 
         fact_prompt = FACT_PROMPT.format(post=json.dumps(post, ensure_ascii=False))
         try:
@@ -139,6 +141,7 @@ def write_post(category, history):
                              temperature=0.3)
             validate(post)
 
+        print(f"[attempt {attempt}] editor scoring ...", flush=True)
         score = ai.gemini(CRITIC_PROMPT.format(post=json.dumps(post, ensure_ascii=False)),
                           temperature=0.2)
         overall = min(float(score.get("overall", 0)), float(score.get("accuracy", 0)))

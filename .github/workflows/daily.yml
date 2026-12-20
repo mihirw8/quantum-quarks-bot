@@ -1,0 +1,60 @@
+name: Daily post
+
+on:
+  schedule:
+    - cron: "30 12 * * *"   # 6:00 PM IST
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Regenerate even if today's post exists"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency: daily-post
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          sudo apt-get install -y fonts-noto-color-emoji >/dev/null
+          pip install -r requirements.txt
+      - name: Set date
+        run: echo "POST_DATE=$(TZ=Asia/Kolkata date +%F)" >> "$GITHUB_ENV"
+      - name: Generate post
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          FORCE: ${{ inputs.force && '1' || '' }}
+        run: python bot/generate.py
+      - name: Save post to repo
+        run: |
+          git config user.name "quantum-bot"
+          git config user.email "quantum-bot@users.noreply.github.com"
+          git add posts history.json
+          git commit -m "Post for $POST_DATE" || echo "nothing to commit"
+          git push
+      - name: Publish to Instagram
+        if: vars.AUTO_PUBLISH == 'true'
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_GRAPH_HOST: ${{ vars.IG_GRAPH_HOST || 'graph.instagram.com' }}
+          IMAGE_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/posts
+        run: |
+          sleep 30
+          python bot/publish.py "$POST_DATE"
+          git add posts
+          git commit -m "Published $POST_DATE" || true
+          git push

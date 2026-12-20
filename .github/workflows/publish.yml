@@ -1,0 +1,37 @@
+name: Publish a draft
+
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Post date to publish (YYYY-MM-DD), as in the posts folder"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency: daily-post
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Publish
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_GRAPH_HOST: ${{ vars.IG_GRAPH_HOST || 'graph.instagram.com' }}
+          IMAGE_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/posts
+        run: python bot/publish.py "${{ inputs.date }}"
+      - name: Save status
+        run: |
+          git config user.name "quantum-bot"
+          git config user.email "quantum-bot@users.noreply.github.com"
+          git add posts
+          git commit -m "Published ${{ inputs.date }}" || true
+          git push

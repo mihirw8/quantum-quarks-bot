@@ -35,10 +35,11 @@ def candidate_models(key):
             n = m["name"].split("/", 1)[1]
             if "generateContent" not in m.get("supportedGenerationMethods", []):
                 continue
-            if "flash" not in n or re.search(r"lite|image|tts|live|audio|embed|exp", n):
+            if "flash" not in n or re.search(r"image|tts|live|audio|embed|exp", n):
                 continue
             found.append(n)
-        found.sort(key=lambda n: (_version_key(n), "preview" not in n), reverse=True)
+        # newest first; full Flash before Flash-Lite (Lite is the fallback with bigger free quota)
+        found.sort(key=lambda n: ("lite" not in n, _version_key(n), "preview" not in n), reverse=True)
         names += found
     except Exception as e:  # noqa: BLE001
         print(f"could not list Gemini models: {e}")
@@ -69,9 +70,9 @@ def _resolve_model(body, key):
             print(f"Using Gemini model: {m}")
             _model_cache = m
             return m
-        if r.status_code == 404 or (r.status_code == 429 and "limit: 0" in r.text) \
-                or r.status_code == 400:
-            print(f"skip {m}: {r.status_code}")
+        if r.status_code in (400, 403, 404, 429):
+            # retired, not allowed, or no free quota left on this model: try the next one
+            print(f"skip {m}: {r.status_code} {r.text[:160]!r}", flush=True)
             continue
         _model_cache = m  # transient error: use it, retries handle the rest
         return m

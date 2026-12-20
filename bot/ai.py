@@ -199,7 +199,7 @@ def _image_bodies(prompt, seed, model):
     """Request bodies to try for a model, most specific first."""
     bodies = []
     if "flux" in model:
-        bodies.append({"prompt": prompt, "steps": 8, **({"seed": seed} if seed is not None else {})})
+        bodies.append({"prompt": prompt, "steps": 8})  # flux-1-schnell rejects "seed"
     else:
         bodies.append({"prompt": prompt, "width": 1024, "height": 1280,
                        **({"seed": seed} if seed is not None else {})})

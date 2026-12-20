@@ -111,12 +111,32 @@ def strip_markup(s):
     return s.replace("[[", "").replace("]]", "").replace("((", "").replace("))", "")
 
 
+REQUIRED = ["topic", "hook_line1", "hook_line2", "slides", "cta_headline",
+            "instagram_caption", "image_prompts"]
+
+
 def validate(post):
+    assert isinstance(post, dict), "not a JSON object"
+    missing = [k for k in REQUIRED if k not in post]
+    assert not missing, f"missing fields {missing}"
     assert len(post["slides"]) == 3, "need 3 slides"
     assert len(post["image_prompts"]) == 5, "need 5 image prompts"
     for s in post["slides"]:
         assert s["caption"].count("[[") == s["caption"].count("]]")
         assert s["caption"].count("((") == s["caption"].count("))")
+
+
+def write_valid(prompt, temperature=0.9, tries=3):
+    """Ask for a post until the reply has every field in the right shape."""
+    for t in range(tries):
+        post = ai.write(prompt, temperature=temperature)
+        try:
+            validate(post)
+            return post
+        except (AssertionError, KeyError, TypeError) as e:
+            print(f"  reply incomplete ({e}), asking again", flush=True)
+            prompt += "\n\nYour last reply was invalid: " + str(e) + ". Return the COMPLETE JSON with all fields."
+    raise RuntimeError("Model kept returning incomplete posts")
 
 
 def write_post(category, history):
@@ -127,8 +147,7 @@ def write_post(category, history):
         if notes:
             prompt += f"\n\nA previous draft scored too low. Editor notes to apply: {notes}"
         print(f"[attempt {attempt}] writing post ...", flush=True)
-        post = ai.write(prompt)
-        validate(post)
+        post = write_valid(prompt)
         print(f"[attempt {attempt}] fact-checking: {post['topic']}", flush=True)
 
         fact_prompt = FACT_PROMPT.format(post=json.dumps(post, ensure_ascii=False))
@@ -140,11 +159,10 @@ def write_post(category, history):
             check = ai.write(fact_prompt, temperature=0.2)
         if not check.get("accurate", False):
             print(f"[attempt {attempt}] fact issues: {check.get('issues')}")
-            post = ai.write(REVISE_PROMPT.format(issues=check.get("issues"),
-                                                  corrections=check.get("corrections"),
-                                                  post=json.dumps(post, ensure_ascii=False)),
-                             temperature=0.3)
-            validate(post)
+            post = write_valid(REVISE_PROMPT.format(issues=check.get("issues"),
+                                                    corrections=check.get("corrections"),
+                                                    post=json.dumps(post, ensure_ascii=False)),
+                               temperature=0.3)
             print(f"[attempt {attempt}] re-checking the fixed version", flush=True)
             fact_prompt = FACT_PROMPT.format(post=json.dumps(post, ensure_ascii=False))
             check = ai.write(fact_prompt, temperature=0.2)

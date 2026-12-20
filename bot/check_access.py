@@ -22,7 +22,7 @@ ver = os.environ.get("IG_API_VERSION", "v27.0")
 tok, ig = tok0, os.environ.get("IG_USER_ID", "").strip()
 try:
     r = requests.get(f"https://{host}/{ver}/{ig}", params={
-        "fields": "username,account_type,media_count", "access_token": tok}, timeout=30)
+        "fields": "username,media_count", "access_token": tok}, timeout=30)
     report("Instagram account", r.ok, r.json() if r.ok else r.text[:300])
     r = requests.get(f"https://{host}/{ver}/{ig}/content_publishing_limit", params={
         "fields": "quota_usage,config", "access_token": tok}, timeout=30)

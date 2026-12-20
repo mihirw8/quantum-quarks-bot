@@ -12,7 +12,6 @@ from PIL import Image
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL") or "gemini-3.5-flash-lite"  # light model, biggest free quota
 _BASE = "https://generativelanguage.googleapis.com/v1beta"
 _model_cache = None
-CF_IMAGE_MODEL = os.environ.get("CF_IMAGE_MODEL") or "@cf/black-forest-labs/flux-1-schnell"
 
 
 def _version_key(name):
@@ -186,25 +185,56 @@ def extract_json(text):
         return fixed
 
 
-def image(prompt, seed=None, retries=3):
-    """Generate one image with Cloudflare Workers AI. Returns a PIL image."""
+CF_IMAGE_MODELS = [m for m in (os.environ.get("CF_IMAGE_MODEL") or "").split(",") if m] or [
+    "@cf/black-forest-labs/flux-1-schnell",
+    "@cf/leonardo/lucid-origin",
+    "@cf/leonardo/phoenix-1.0",
+    "@cf/bytedance/stable-diffusion-xl-lightning",
+    "@cf/stabilityai/stable-diffusion-xl-base-1.0",
+]
+_img_bad = set()
+
+
+def _image_bodies(prompt, seed, model):
+    """Request bodies to try for a model, most specific first."""
+    bodies = []
+    if "flux" in model:
+        bodies.append({"prompt": prompt, "steps": 8, **({"seed": seed} if seed is not None else {})})
+    else:
+        bodies.append({"prompt": prompt, "width": 1024, "height": 1280,
+                       **({"seed": seed} if seed is not None else {})})
+    bodies.append({"prompt": prompt[:1000]})  # minimal fallback
+    return bodies
+
+
+def image(prompt, seed=None):
+    """Generate one image with Cloudflare Workers AI, falling back across models. Returns PIL image."""
     acct = os.environ["CLOUDFLARE_ACCOUNT_ID"]
     token = os.environ["CLOUDFLARE_API_TOKEN"]
-    url = f"https://api.cloudflare.com/client/v4/accounts/{acct}/ai/run/{CF_IMAGE_MODEL}"
-    body = {"prompt": prompt, "steps": 8}
-    if seed is not None:
-        body["seed"] = seed
-    for attempt in range(retries):
-        r = requests.post(url, json=body, headers={"Authorization": f"Bearer {token}"}, timeout=180)
-        if r.status_code >= 500 or r.status_code == 429:
-            time.sleep(15 * (attempt + 1))
+    for model in CF_IMAGE_MODELS:
+        if model in _img_bad:
             continue
-        r.raise_for_status()
-        if r.headers.get("content-type", "").startswith("image/"):
-            data = r.content
-        else:
-            data = base64.b64decode(r.json()["result"]["image"])
-        return Image.open(io.BytesIO(data)).convert("RGB")
-    r.raise_for_status()
-    raise RuntimeError("Cloudflare image generation kept failing")
-
+        url = f"https://api.cloudflare.com/client/v4/accounts/{acct}/ai/run/{model}"
+        for body in _image_bodies(prompt, seed, model):
+            for attempt in range(2):
+                t = time.time()
+                try:
+                    r = requests.post(url, json=body, headers={"Authorization": f"Bearer {token}"},
+                                      timeout=180)
+                except requests.Timeout:
+                    print(f"  {model}: timed out", flush=True)
+                    continue
+                print(f"  {model}: HTTP {r.status_code} in {time.time() - t:.0f}s", flush=True)
+                if r.ok:
+                    if r.headers.get("content-type", "").startswith("image/"):
+                        data = r.content
+                    else:
+                        data = base64.b64decode(r.json()["result"]["image"])
+                    return Image.open(io.BytesIO(data)).convert("RGB")
+                print(f"  {r.text[:300]!r}", flush=True)
+                if r.status_code == 429 or r.status_code >= 500:
+                    time.sleep(10)
+                    continue
+                break  # 4xx: try next body / model
+        _img_bad.add(model)
+    raise RuntimeError("Cloudflare image generation failed on every model")

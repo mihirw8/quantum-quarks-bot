@@ -10,13 +10,17 @@ import time
 
 import requests
 
-HOST = os.environ.get("IG_GRAPH_HOST", "graph.instagram.com")  # graph.facebook.com for Facebook Login
+TOKEN = os.environ.get("IG_ACCESS_TOKEN", "").strip().strip('"').strip("'").replace(" ", "")
+# Facebook Login tokens start with "EAA" and only work on graph.facebook.com;
+# Instagram Login tokens ("IG...") use graph.instagram.com.
+HOST = os.environ.get("IG_GRAPH_HOST") or ("graph.facebook.com" if TOKEN.startswith("EAA")
+                                           else "graph.instagram.com")
 VERSION = os.environ.get("IG_API_VERSION", "v27.0")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def api(method, path, **params):
-    params["access_token"] = os.environ["IG_ACCESS_TOKEN"]
+    params["access_token"] = TOKEN
     url = f"https://{HOST}/{VERSION}/{path}"
     r = requests.request(method, url, data=params if method == "POST" else None,
                          params=params if method == "GET" else None, timeout=60)
@@ -44,7 +48,8 @@ def publish(date):
     if post.get("status") == "published":
         print(f"{date} already published ({post.get('media_id')})")
         return
-    ig_id = os.environ["IG_USER_ID"]
+    ig_id = os.environ["IG_USER_ID"].strip()
+    print(f"Using {HOST}; token type {TOKEN[:3]}..., length {len(TOKEN)}", flush=True)
     base = os.environ["IMAGE_BASE_URL"].rstrip("/")
     files = sorted(n for n in os.listdir(post_dir) if n.endswith(".jpg"))
 

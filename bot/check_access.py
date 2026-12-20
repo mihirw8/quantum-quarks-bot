@@ -14,9 +14,12 @@ def report(name, good, detail):
 
 
 # Instagram
-host = os.environ.get("IG_GRAPH_HOST", "graph.instagram.com")
+tok0 = os.environ.get("IG_ACCESS_TOKEN", "").strip().strip('"').strip("'").replace(" ", "")
+host = os.environ.get("IG_GRAPH_HOST") or ("graph.facebook.com" if tok0.startswith("EAA")
+                                           else "graph.instagram.com")
+print(f"Instagram host {host}; token starts {tok0[:3]}..., length {len(tok0)}")
 ver = os.environ.get("IG_API_VERSION", "v27.0")
-tok, ig = os.environ.get("IG_ACCESS_TOKEN"), os.environ.get("IG_USER_ID")
+tok, ig = tok0, os.environ.get("IG_USER_ID", "").strip()
 try:
     r = requests.get(f"https://{host}/{ver}/{ig}", params={
         "fields": "username,account_type,media_count", "access_token": tok}, timeout=30)

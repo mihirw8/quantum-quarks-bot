@@ -3,19 +3,77 @@ import base64
 import io
 import json
 import os
+import re
 import time
 
 import requests
 from PIL import Image
 
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL") or "gemini-2.5-flash"
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL") or ""  # empty = pick automatically
+_BASE = "https://generativelanguage.googleapis.com/v1beta"
+_model_cache = None
 CF_IMAGE_MODEL = os.environ.get("CF_IMAGE_MODEL") or "@cf/black-forest-labs/flux-1-schnell"
+
+
+def _version_key(name):
+    nums = re.findall(r"\d+(?:\.\d+)?", name)
+    return [float(n) for n in nums[:1]] or [0.0]
+
+
+def candidate_models(key):
+    """Models to try, best first: configured one, the stable alias, then newest Flash models."""
+    names = []
+    if GEMINI_MODEL:
+        names.append(GEMINI_MODEL)
+    names.append("gemini-flash-latest")
+    try:
+        r = requests.get(f"{_BASE}/models", params={"pageSize": 200},
+                         headers={"x-goog-api-key": key}, timeout=60)
+        r.raise_for_status()
+        found = []
+        for m in r.json().get("models", []):
+            n = m["name"].split("/", 1)[1]
+            if "generateContent" not in m.get("supportedGenerationMethods", []):
+                continue
+            if "flash" not in n or re.search(r"lite|image|tts|live|audio|embed|exp", n):
+                continue
+            found.append(n)
+        found.sort(key=lambda n: (_version_key(n), "preview" not in n), reverse=True)
+        names += found
+    except Exception as e:  # noqa: BLE001
+        print(f"could not list Gemini models: {e}")
+    seen = set()
+    return [n for n in names if not (n in seen or seen.add(n))]
+
+
+def _post(model, body, key):
+    return requests.post(f"{_BASE}/models/{model}:generateContent", json=body,
+                         headers={"x-goog-api-key": key}, timeout=180)
+
+
+def _resolve_model(body, key):
+    """Find the first model that answers (skips retired models and ones with no free quota)."""
+    global _model_cache
+    if _model_cache:
+        return _model_cache
+    for m in candidate_models(key):
+        r = _post(m, body, key)
+        if r.ok:
+            print(f"Using Gemini model: {m}")
+            _model_cache = m
+            return m
+        if r.status_code == 404 or (r.status_code == 429 and "limit: 0" in r.text) \
+                or r.status_code == 400:
+            print(f"skip {m}: {r.status_code}")
+            continue
+        _model_cache = m  # transient error: use it, retries handle the rest
+        return m
+    raise RuntimeError("No Gemini model available for this API key")
 
 
 def gemini(prompt, json_mode=True, search=False, temperature=0.9, retries=4):
     """Call Gemini; returns parsed JSON (json_mode) or text."""
     key = os.environ["GEMINI_API_KEY"]
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
     body = {
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": temperature},
@@ -25,11 +83,14 @@ def gemini(prompt, json_mode=True, search=False, temperature=0.9, retries=4):
         body["tools"] = [{"google_search": {}}]
     elif json_mode:
         body["generationConfig"]["responseMimeType"] = "application/json"
+    model = _resolve_model({"contents": [{"parts": [{"text": "Say OK"}]}]}, key)
     for attempt in range(retries):
-        r = requests.post(url, json=body, headers={"x-goog-api-key": key}, timeout=180)
+        r = _post(model, body, key)
         if r.status_code in (429, 500, 502, 503, 504):
             time.sleep(20 * (attempt + 1))
             continue
+        if not r.ok:
+            print(f"Gemini error {r.status_code}: {r.text[:500]}")
         r.raise_for_status()
         parts = r.json()["candidates"][0]["content"]["parts"]
         text = "".join(p.get("text", "") for p in parts).strip()

@@ -124,9 +124,13 @@ def write_post(category, history):
         post = ai.gemini(prompt)
         validate(post)
 
-        check_text = ai.gemini(FACT_PROMPT.format(post=json.dumps(post, ensure_ascii=False)),
-                               json_mode=False, search=True, temperature=0.2)
-        check = ai.extract_json(check_text)
+        fact_prompt = FACT_PROMPT.format(post=json.dumps(post, ensure_ascii=False))
+        try:
+            check = ai.extract_json(ai.gemini(fact_prompt, json_mode=False, search=True,
+                                              temperature=0.2))
+        except Exception as e:  # noqa: BLE001  search grounding unavailable: check without it
+            print(f"search fact-check unavailable ({e}), checking without search")
+            check = ai.gemini(fact_prompt, temperature=0.2)
         if not check.get("accurate", False):
             print(f"[attempt {attempt}] fact issues: {check.get('issues')}")
             post = ai.gemini(REVISE_PROMPT.format(issues=check.get("issues"),

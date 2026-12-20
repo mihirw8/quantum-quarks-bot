@@ -29,12 +29,10 @@ except Exception as e:  # noqa: BLE001
 
 # Gemini
 try:
-    model = os.environ.get("GEMINI_MODEL") or "gemini-2.5-flash"
-    r = requests.post(
-        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-        headers={"x-goog-api-key": os.environ.get("GEMINI_API_KEY", "")},
-        json={"contents": [{"parts": [{"text": "Say OK"}]}]}, timeout=60)
-    report(f"Gemini ({model})", r.ok, "responds" if r.ok else r.text[:300])
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import ai
+    ai.gemini("Say OK", json_mode=False)
+    report("Gemini", True, f"model {ai._model_cache} responds")
 except Exception as e:  # noqa: BLE001
     report("Gemini", False, e)
 

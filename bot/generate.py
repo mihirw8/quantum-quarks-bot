@@ -126,20 +126,20 @@ def write_post(category, history):
         if notes:
             prompt += f"\n\nA previous draft scored too low. Editor notes to apply: {notes}"
         print(f"[attempt {attempt}] writing post ...", flush=True)
-        post = ai.gemini(prompt)
+        post = ai.write(prompt)
         validate(post)
         print(f"[attempt {attempt}] fact-checking: {post['topic']}", flush=True)
 
         fact_prompt = FACT_PROMPT.format(post=json.dumps(post, ensure_ascii=False))
         try:
-            check = ai.extract_json(ai.gemini(fact_prompt, json_mode=False, search=True,
+            check = ai.extract_json(ai.write(fact_prompt, json_mode=False, search=True,
                                               temperature=0.2))
         except Exception as e:  # noqa: BLE001  search grounding unavailable: check without it
             print(f"search fact-check unavailable ({e}), checking without search")
-            check = ai.gemini(fact_prompt, temperature=0.2)
+            check = ai.write(fact_prompt, temperature=0.2)
         if not check.get("accurate", False):
             print(f"[attempt {attempt}] fact issues: {check.get('issues')}")
-            post = ai.gemini(REVISE_PROMPT.format(issues=check.get("issues"),
+            post = ai.write(REVISE_PROMPT.format(issues=check.get("issues"),
                                                   corrections=check.get("corrections"),
                                                   post=json.dumps(post, ensure_ascii=False)),
                              temperature=0.3)

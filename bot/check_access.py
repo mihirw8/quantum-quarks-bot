@@ -27,14 +27,19 @@ try:
 except Exception as e:  # noqa: BLE001
     report("Instagram", False, e)
 
-# Gemini
+# Text models
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ai  # noqa: E402
 try:
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import ai
-    ai.gemini("Say OK", json_mode=False)
-    report("Gemini", True, f"model {ai._model_cache} responds")
+    ai.cf_text("Say OK", json_mode=False)
+    report("Cloudflare text (main writer)", True, "responds")
 except Exception as e:  # noqa: BLE001
-    report("Gemini", False, e)
+    report("Cloudflare text (main writer)", False, e)
+try:
+    ai.gemini("Say OK", json_mode=False)
+    print(f"OK   Gemini (fact-check with Google Search): model {ai._model_cache}")
+except Exception as e:  # noqa: BLE001
+    print(f"WARN Gemini unavailable, Cloudflare will fact-check instead: {e}")
 
 # Cloudflare
 try:

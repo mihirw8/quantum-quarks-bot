@@ -88,8 +88,8 @@ def gemini(prompt, json_mode=True, search=False, temperature=0.9):
         body["tools"] = [{"google_search": {}}]
     elif json_mode:
         body["generationConfig"]["responseMimeType"] = "application/json"
-    for round_ in range(2):
-        for m in _model_list(key):
+    for round_ in range(1):
+        for m in _model_list(key)[:4]:
             if (m, search) in _bad:
                 continue
             try:
@@ -114,37 +114,75 @@ def gemini(prompt, json_mode=True, search=False, temperature=0.9):
             if json_mode and not search:
                 return json.loads(text)
             return text
-        if round_ == 0:
-            print("All Gemini models limited; waiting 65s for per-minute limits to reset", flush=True)
-            time.sleep(65)
-            _bad.clear()
     raise RuntimeError("No Gemini model has free quota left right now")
 
 
-def extract_json(text):
-    """Pull the first JSON object out of free text (used after search-grounded calls)."""
-    start, end = text.find("{"), text.rfind("}")
-    return json.loads(text[start:end + 1])
+CF_TEXT_MODELS = [m for m in (os.environ.get("CF_TEXT_MODEL") or "").split(",") if m] or [
+    "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "@cf/meta/llama-4-scout-17b-16e-instruct",
+    "@cf/qwen/qwen3-30b-a3b-fp8",
+    "@cf/mistralai/mistral-small-3.1-24b-instruct",
+]
+_cf_bad = set()
 
 
-def image(prompt, seed=None, retries=3):
-    """Generate one image with Cloudflare Workers AI. Returns a PIL image."""
+def cf_text(prompt, json_mode=True, temperature=0.7):
+    """Writer on the same free Cloudflare account used for images."""
     acct = os.environ["CLOUDFLARE_ACCOUNT_ID"]
     token = os.environ["CLOUDFLARE_API_TOKEN"]
-    url = f"https://api.cloudflare.com/client/v4/accounts/{acct}/ai/run/{CF_IMAGE_MODEL}"
-    body = {"prompt": prompt, "steps": 8}
-    if seed is not None:
-        body["seed"] = seed
-    for attempt in range(retries):
-        r = requests.post(url, json=body, headers={"Authorization": f"Bearer {token}"}, timeout=180)
-        if r.status_code >= 500 or r.status_code == 429:
-            time.sleep(15 * (attempt + 1))
+    sys_msg = "You are a precise, expert science writer and fact-checker."
+    if json_mode:
+        sys_msg += " Reply with one valid JSON object only, no markdown fences, no commentary."
+    body = {"messages": [{"role": "system", "content": sys_msg},
+                         {"role": "user", "content": prompt}],
+            "max_tokens": 3000, "temperature": temperature}
+    for model in CF_TEXT_MODELS:
+        if model in _cf_bad:
             continue
-        r.raise_for_status()
-        if r.headers.get("content-type", "").startswith("image/"):
-            data = r.content
-        else:
-            data = base64.b64decode(r.json()["result"]["image"])
-        return Image.open(io.BytesIO(data)).convert("RGB")
-    r.raise_for_status()
-    raise RuntimeError("Cloudflare image generation kept failing")
+        url = f"https://api.cloudflare.com/client/v4/accounts/{acct}/ai/run/{model}"
+        for attempt in range(2):
+            t = time.time()
+            try:
+                r = requests.post(url, json=body, headers={"Authorization": f"Bearer {token}"},
+                                  timeout=150)
+            except requests.Timeout:
+                print(f"  cloudflare {model}: timed out", flush=True)
+                continue
+            print(f"  cloudflare {model}: HTTP {r.status_code} in {time.time() - t:.0f}s", flush=True)
+            if r.ok:
+                out = r.json()["result"]
+                out = out.get("response", out) if isinstance(out, dict) else out
+                try:
+                    if isinstance(out, (dict, list)):
+                        return out if json_mode else json.dumps(out)
+                    return extract_json(out) if json_mode else out
+                except ValueError:
+                    print(f"  bad JSON from {model}: {str(out)[:200]!r}", flush=True)
+                    continue
+            print(f"  {r.text[:300]!r}", flush=True)
+            if 400 <= r.status_code < 500 and r.status_code != 429:
+                _cf_bad.add(model)
+                break
+            time.sleep(10)
+    raise RuntimeError("Cloudflare text generation failed on every model")
+
+
+def write(prompt, json_mode=True, search=False, temperature=0.9):
+    """Text generation with provider order from TEXT_PROVIDERS (default: cloudflare first, then gemini).
+
+    search=True (Google-grounded fact-check) always tries Gemini first, since only it can search.
+    """
+    order = (os.environ.get("TEXT_PROVIDERS") or "cloudflare,gemini").split(",")
+    if search:
+        order = ["gemini"] + [o for o in order if o != "gemini"]
+    last = None
+    for prov in order:
+        try:
+            if prov == "gemini" and os.environ.get("GEMINI_API_KEY"):
+                return gemini(prompt, json_mode=json_mode, search=search, temperature=temperature)
+            if prov == "cloudflare":
+                return cf_text(prompt, json_mode=json_mode, temperature=temperature)
+        except Exception as e:  # noqa: BLE001
+            print(f"{prov} failed: {e}", flush=True)
+            last = e
+    raise RuntimeError(f"All text providers failed: {last}")

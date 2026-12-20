@@ -9,7 +9,7 @@ import time
 import requests
 from PIL import Image
 
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL") or ""  # empty = pick automatically
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL") or "gemini-3.5-flash-lite"  # light model, biggest free quota
 _BASE = "https://generativelanguage.googleapis.com/v1beta"
 _model_cache = None
 CF_IMAGE_MODEL = os.environ.get("CF_IMAGE_MODEL") or "@cf/black-forest-labs/flux-1-schnell"
@@ -21,30 +21,8 @@ def _version_key(name):
 
 
 def candidate_models(key):
-    """Models to try, best first: configured one, the stable alias, then newest Flash models."""
-    names = []
-    if GEMINI_MODEL:
-        names.append(GEMINI_MODEL)
-    names.append("gemini-flash-latest")
-    try:
-        r = requests.get(f"{_BASE}/models", params={"pageSize": 200},
-                         headers={"x-goog-api-key": key}, timeout=60)
-        r.raise_for_status()
-        found = []
-        for m in r.json().get("models", []):
-            n = m["name"].split("/", 1)[1]
-            if "generateContent" not in m.get("supportedGenerationMethods", []):
-                continue
-            if "flash" not in n or re.search(r"image|tts|live|audio|embed|exp", n):
-                continue
-            found.append(n)
-        # newest first; full Flash before Flash-Lite (Lite is the fallback with bigger free quota)
-        found.sort(key=lambda n: ("lite" not in n, _version_key(n), "preview" not in n), reverse=True)
-        names += found
-    except Exception as e:  # noqa: BLE001
-        print(f"could not list Gemini models: {e}")
-    seen = set()
-    return [n for n in names if not (n in seen or seen.add(n))]
+    """Only light Flash-Lite models: they have the largest free quota. Pinned model first."""
+    return list(dict.fromkeys([GEMINI_MODEL, "gemini-flash-lite-latest"]))
 
 
 def _post(model, body, key):
@@ -89,7 +67,7 @@ def gemini(prompt, json_mode=True, search=False, temperature=0.9):
     elif json_mode:
         body["generationConfig"]["responseMimeType"] = "application/json"
     for round_ in range(1):
-        for m in _model_list(key)[:4]:
+        for m in _model_list(key):
             if (m, search) in _bad:
                 continue
             try:
@@ -173,11 +151,11 @@ def cf_text(prompt, json_mode=True, temperature=0.7):
 
 
 def write(prompt, json_mode=True, search=False, temperature=0.9):
-    """Text generation with provider order from TEXT_PROVIDERS (default: cloudflare first, then gemini).
+    """Text generation with provider order from TEXT_PROVIDERS (default: Gemini Flash-Lite, then Cloudflare).
 
     search=True (Google-grounded fact-check) always tries Gemini first, since only it can search.
     """
-    order = (os.environ.get("TEXT_PROVIDERS") or "cloudflare,gemini").split(",")
+    order = (os.environ.get("TEXT_PROVIDERS") or "gemini,cloudflare").split(",")
     if search:
         order = ["gemini"] + [o for o in order if o != "gemini"]
     last = None

@@ -1,0 +1,46 @@
+{
+  "topic": "Why popcorn pops",
+  "hook_line1": "YOUR SNACK HAS",
+  "hook_line2": "A PRESSURE BOMB! 🍿",
+  "slides": [
+    {
+      "title": "1. Hard little seeds",
+      "caption": "You [[heat up a corn kernel]] expecting a simple crunch. Naturally, it should just get slightly warmer and maybe a bit tough."
+    },
+    {
+      "title": "2. Steam explosion",
+      "caption": "Inside, a tiny drop of water turns into high-pressure steam. The hard shell acts like a pressure cooker until it ((violently bursts)) inside out."
+    },
+    {
+      "title": "3. Why you care",
+      "caption": "That sudden pressure drop is what [[turns the soft starch inside]] into the fluffy white cloud you eat at the movie theater."
+    }
+  ],
+  "cta_headline": "SNACK TIME SCIENCE 🌽",
+  "instagram_caption": "Every single popcorn kernel is just waiting for a tiny steam explosion in your microwave.\n\nDid you know water was the secret ingredient?\n\nFollow @quantumquarks for daily brain melts 🧠\n\n#science #physics #popcorn #chemistry #funfacts #kitchenscience #learning #everydayscience #mindblown #stem #foodscience #quantumquarks",
+  "image_prompts": [
+    "an expressive real person reacting with shock and curiosity while looking at a single popcorn kernel on a spoon, bright clean white studio background",
+    "a macro view of a hard corn kernel sitting inside a glowing hot metal skillet on a stove",
+    "a dramatic high-speed action shot of a corn kernel violently bursting open into a white cloud of starch",
+    "a cozy bowl of freshly popped fluffy white popcorn sitting on a clean wooden table with warm lighting",
+    "a smiling person pointing at the viewer in a futuristic science lab with glowing holograms of steam molecules"
+  ],
+  "key_claims": [
+    "Popcorn kernels contain a small amount of water trapped inside",
+    "Heating turns the water into high-pressure steam",
+    "The pressure forces the kernel to burst open and invert the starch"
+  ],
+  "scores": {
+    "hook": 9,
+    "clarity": 8,
+    "accuracy": 9,
+    "flow": 8,
+    "shareability": 9,
+    "overall": 8,
+    "fix_notes": "To make it a 10, consider adding a brief explanation of why the starch inverts and becomes fluffy, and provide more context about the conditions required for popcorn to pop (e.g., heat, moisture, and kernel structure). Additionally, using more precise language, such as 'superheated steam' instead of 'high-pressure steam', could enhance the post's accuracy and clarity."
+  },
+  "date": "2026-12-22",
+  "category": "kitchen and food chemistry",
+  "status": "draft",
+  "best_score": 8.0
+}

@@ -1,0 +1,46 @@
+{
+  "topic": "Why sunsets are red",
+  "hook_line1": "THE SUN IS",
+  "hook_line2": "ACTUALLY BLUE?! ☀️",
+  "slides": [
+    {
+      "title": "1. The golden hour 🌅",
+      "caption": "You would expect sunlight to be [[pure white]] because it looks that way at noon. But sunsets turn everything into shades of ((warm glowing orange)) and red."
+    },
+    {
+      "title": "2. Rayleigh scattering ⚛️",
+      "caption": "As light travels through the thick atmosphere, gas molecules [[bounce away shorter blue waves]] while ((longer red waves)) punch straight through to your eyes."
+    },
+    {
+      "title": "3. WHY YOU CARE 🚀",
+      "caption": "This exact same light trick is why the daytime sky is blue. Without it, you would see a [[pitch black sky]] and ((blindingly bright white stars)) all day!"
+    }
+  ],
+  "cta_headline": "SKY SECRETS UNLOCKED 🌌",
+  "instagram_caption": "The sky plays a giant optical trick on us every single day.\n\nWhat other colorful mysteries should we decode next?\n\nFollow @quantumquarks for daily brain melts 🧠\n\n#quantumquarks #sciencefacts #sunset #sky #light #physics #space #nature #learn #mindblown #atmosphere #optics #science #curiosity #dailyfacts",
+  "image_prompts": [
+    "an expressive real person reacting with shock and curiosity while looking up at a bright window, bright clean white studio background",
+    "a bright yellow sun shining white light beams through a glowing blue prism in a dark room",
+    "microscopic gas molecules scattering bright blue light rays in all directions while red rays pass straight through",
+    "a dramatic silhouette of a person watching a fiery red and orange sunset over a calm ocean horizon",
+    "a smiling person pointing at the viewer in a futuristic science lab with glowing holograms of light waves"
+  ],
+  "key_claims": [
+    "Sunlight is composed of multiple colors of light",
+    "Earth's atmosphere scatters shorter blue wavelengths more than longer red wavelengths",
+    "Rayleigh scattering causes both blue daytime skies and red sunsets"
+  ],
+  "scores": {
+    "hook": 8,
+    "clarity": 9,
+    "accuracy": 8,
+    "flow": 9,
+    "shareability": 9,
+    "overall": 8,
+    "fix_notes": "To make it a 10, rephrase the hook to be more accurate and attention-grabbing, and consider adding more visuals or animations to illustrate the concept of Rayleigh scattering. Additionally, provide more context or follow-up posts to delve deeper into the science behind the phenomenon, and encourage audience engagement by asking more open-ended questions."
+  },
+  "date": "2026-12-24",
+  "category": "space, light and the sky",
+  "status": "draft",
+  "best_score": 8.0
+}

@@ -1,0 +1,46 @@
+{
+  "topic": "Why ice floats on water",
+  "hook_line1": "WATER DOES A",
+  "hook_line2": "WEIRD TRICK 🧊",
+  "slides": [
+    {
+      "title": "1. The frozen rule",
+      "caption": "Normally, when things get [[colder]], they shrink. Atoms pack tightly together as they freeze, making the solid version heavier than the liquid. That is just how physics works."
+    },
+    {
+      "title": "2. Crystal expansion",
+      "caption": "Water molecules use ((hydrogen bonds)) like tiny magnets. As it freezes into ice, these bonds force the molecules into a rigid, open-spaced hexagonal lattice that takes up more room."
+    },
+    {
+      "title": "3. Why you care",
+      "caption": "Because ice is [[less dense]], it floats. This creates an insulating blanket on lakes, letting fish survive all winter instead of freezing solid from the bottom up."
+    }
+  ],
+  "cta_headline": "SCIENCE IN YOUR SINK 🚰",
+  "instagram_caption": "Most liquids get heavier when they freeze, but water breaks the rules and floats instead.\n\nWhat other everyday item defies normal physics?\n\nFollow @quantumquarks for daily brain melts 🧠\n\n#science #water #physics #facts #ice #nature #chemistry #earth #learning #mindblown #quantumquarks #sciencefacts #everydayphysics",
+  "image_prompts": [
+    "an expressive real person reacting with shock and curiosity while looking at an ice cube floating in a glass of water, bright clean white studio background",
+    "a dramatic visual of atoms shrinking and packing tightly together in a cold environment",
+    "a dramatic visual of water molecules forming a rigid hexagonal crystal lattice with open empty space inside",
+    "a dramatic visual of a thick layer of ice floating safely on top of a deep frozen blue lake with fish swimming underneath",
+    "a smiling person pointing at the viewer in a futuristic science lab with glowing holograms of molecular structures"
+  ],
+  "key_claims": [
+    "Most substances shrink and increase in density when they freeze into a solid.",
+    "Water molecules form hydrogen bonds that lock into an open hexagonal crystal structure when frozen.",
+    "Ice is less dense than liquid water, causing it to float and insulate aquatic life below."
+  ],
+  "scores": {
+    "hook": 8,
+    "clarity": 9,
+    "accuracy": 10,
+    "flow": 9,
+    "shareability": 9,
+    "overall": 9,
+    "fix_notes": "To make it a 10, consider adding more visual elements to the Instagram caption and using more engaging language in the hook lines. Additionally, providing more specific examples of how the unique properties of water impact everyday life could enhance the payoff and shareability of the post."
+  },
+  "date": "2026-12-25",
+  "category": "weather, water and the earth",
+  "status": "draft",
+  "best_score": 9.0
+}

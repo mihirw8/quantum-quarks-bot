@@ -1,0 +1,46 @@
+{
+  "topic": "Superglue",
+  "hook_line1": "SUPERGLUE WORKS",
+  "hook_line2": "BECAUSE OF WETNESS?! 💧",
+  "slides": [
+    {
+      "title": "1. THE STICKY MYTH 🛑",
+      "caption": "You probably think glue [[dries out]] and turns into a hard solid to hold things together. But superglue actually [[needs water]] to do its job!"
+    },
+    {
+      "title": "2. ANIONIC POLYMERIZATION ⚡",
+      "caption": "Microscopic amounts of moisture on surfaces trigger ((rapid chemical linking)). The liquid molecules snap together like tiny Lego bricks, forming [[unbreakable chains]] instantly."
+    },
+    {
+      "title": "3. WHY YOU CARE 🤯",
+      "caption": "That is why it bonds instantly to your ((moist fingers)) but stays liquid forever inside a sealed tube where ((air and water)) cannot reach it."
+    }
+  ],
+  "cta_headline": "SCIENCE IN THE TUBE 🧪",
+  "instagram_caption": "Superglue doesn't dry to stick—it reacts with moisture in the air and on your skin!\nWhat everyday item should we explain next?\nFollow @quantumquarks for daily brain melts 🧠\n\n#superglue #chemistry #science #stem #everydayscience #physics #learn #facts #mindblown #engineering #materials #atoms #molecules #curiosity #quantumquarks",
+  "image_prompts": [
+    "an expressive real person reacting with shock and curiosity while holding a small tube of glue, bright clean white studio background",
+    "a dramatic macro visual of liquid glue drops sitting on a surface with microscopic water droplets shining brightly",
+    "a dramatic microscopic visual of long polymer chains snapping together tightly like glowing chains",
+    "a dramatic visual of a thumb and finger stuck together with a faint glowing moisture layer between them",
+    "a smiling person pointing at the viewer in a futuristic science lab with glowing holograms"
+  ],
+  "key_claims": [
+    "Superglue requires moisture to cure.",
+    "The curing process is called anionic polymerization.",
+    "It stays liquid in the tube because moisture is absent."
+  ],
+  "scores": {
+    "hook": 9,
+    "clarity": 8,
+    "accuracy": 9,
+    "flow": 8,
+    "shareability": 9,
+    "overall": 8.5,
+    "fix_notes": "To make it a 10, consider adding a brief explanation of what anionic polymerization is, and provide more context about the chemistry behind superglue's curing process. Additionally, the caption could benefit from a clearer transition between the explanation of superglue's mechanism and the 'why you care' section. The use of more precise language, such as 'cyanoacrylate' instead of 'superglue', could also enhance the post's accuracy and credibility."
+  },
+  "date": "2026-12-26",
+  "category": "materials and engineering (why things don't break, float, stick)",
+  "status": "draft",
+  "best_score": 8.5
+}
